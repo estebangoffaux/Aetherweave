@@ -5,7 +5,6 @@ on:
     branches: [ develop ]
     tags: [ 'v*' ]
   workflow_dispatch:
-    
 
 jobs:
   pack:
@@ -14,6 +13,7 @@ jobs:
     permissions:
       packages: write
       contents: read
+      id-token: write
 
     steps:
       - uses: actions/checkout@v7
@@ -49,9 +49,15 @@ jobs:
             /p:Version=${{ env.GitVersion_SemVer }} \
             -o ./artifacts \;
 
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet
         run: |
-          dotnet nuget push ./artifacts/*.nupkg \
+          dotnet nuget push "./artifacts/*.nupkg" \
             --source https://api.nuget.org/v3/index.json \
-            --api-key ${{ secrets.NUGET_API_KEY }} \
+            --api-key ${{ steps.login.outputs.NUGET_API_KEY }} \
             --skip-duplicate
